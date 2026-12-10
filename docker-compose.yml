@@ -1,0 +1,37 @@
+services:
+  local-ai-engine:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # Uncomment and set your Docker Hub image when pulling pre-built images:
+    # image: yourdockerhubuser/local-ai-engine:latest
+    container_name: local-ai-engine
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Connects from inside Docker container to Ollama running natively on the Ubuntu host
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      # Bind to 127.0.0.1 by default so an HTTPS reverse proxy (Nginx/Caddy) handles public TLS
+      - "${APP_BIND_HOST:-127.0.0.1}:${APP_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    security_opt:
+      - no-new-privileges:true

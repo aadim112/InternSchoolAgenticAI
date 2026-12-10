@@ -1,0 +1,17 @@
+.git/
+.gitignore
+.env
+.env._
+!.env.example
+**pycache**/
+_.py[cod]
+\*$py.class
+.pytest_cache/
+.venv/
+venv/
+tests/
+README.md
+.DS_Store
+secrets/
+_.pem
+_.key
