@@ -1,6 +1,0 @@
-services:
-  local-ai-engine:
-    environment:
-      GITHUB_PRIVATE_KEY_PATH: /run/secrets/github-app-private-key.pem
-    volumes:
-      - "${GITHUB_PRIVATE_KEY_HOST_PATH:?Set GITHUB_PRIVATE_KEY_HOST_PATH in .env}:/run/secrets/github-app-private-key.pem:ro"
