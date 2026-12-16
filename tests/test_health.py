@@ -208,66 +208,14 @@ def test_rate_limiting_enforced():
 def test_request_size_limit_rejected():
     app, _ = _build_test_app(_default_ollama_handler, max_request_size_bytes=1024)
     with TestClient(app) as client:
-        oversized = {"prompt": "a" * 2048}
+        oversized = {"text": "a" * 2048}
         response = client.post(
-            "/api/custom",
+            "/api/example",
             headers={"X-API-Key": TEST_API_KEY},
             json=oversized,
         )
         assert response.status_code == 413
         assert response.json()["error"]["code"] == "request_too_large"
-
-
-def test_custom_endpoint_text_and_json_and_model_validation():
-    app, _ = _build_test_app(_default_ollama_handler)
-    with TestClient(app) as client:
-        mock_http = httpx.AsyncClient(
-            base_url="http://localhost:11434",
-            transport=httpx.MockTransport(_default_ollama_handler),
-        )
-        svc = OllamaService(base_url="http://localhost:11434", http_client=mock_http)
-        app.state.ollama_service = svc
-        app.state.model_router = ModelRouter(app.state.settings, svc)
-
-        headers = {"X-API-Key": TEST_API_KEY}
-
-        text_resp = client.post(
-            "/api/custom",
-            headers=headers,
-            json={
-                "prompt": "Explain Docker networking.",
-                "system_instruction": "Act as a technical instructor.",
-                "model": None,
-                "response_format": "text",
-            },
-        )
-        assert text_resp.status_code == 200
-        assert text_resp.json()["result"]["response_format"] == "text"
-        assert "Docker networking" in text_resp.json()["result"]["content"]
-
-        json_resp = client.post(
-            "/api/custom",
-            headers=headers,
-            json={
-                "prompt": "Summarize Docker networking as JSON.",
-                "response_format": "json",
-            },
-        )
-        assert json_resp.status_code == 200
-        assert json_resp.json()["result"]["response_format"] == "json"
-        assert json_resp.json()["result"]["content"]["topic"] == "docker"
-
-        missing_model = client.post(
-            "/api/custom",
-            headers=headers,
-            json={
-                "prompt": "Hello",
-                "model": "nonexistent:70b",
-                "response_format": "text",
-            },
-        )
-        assert missing_model.status_code == 404
-        assert missing_model.json()["error"]["code"] == "model_not_available"
 
 
 def test_concurrency_overload_returns_503():

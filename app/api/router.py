@@ -4,11 +4,9 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from app.api.routes import custom, evaluate, health, models, task_creating
+from app.api.routes import example, health, models
 
 api_router = APIRouter()
 api_router.include_router(health.router)
 api_router.include_router(models.router)
-api_router.include_router(evaluate.router)
-api_router.include_router(task_creating.router)
-api_router.include_router(custom.router)
+api_router.include_router(example.router)

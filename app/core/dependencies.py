@@ -10,13 +10,10 @@ from app.core.security import (
     api_key_header_scheme,
     verify_api_key,
 )
-from app.services.custom_service import CustomService
-from app.services.evaluate_service import EvaluateService
-from app.services.github_service import GitHubService
+from app.services.example_service import ExampleService
 from app.services.model_router import ModelRouter
 from app.services.ollama_service import InferenceProvider
 from app.services.response_validator import ResponseValidator
-from app.services.task_creating_service import TaskCreatingService
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -44,11 +41,6 @@ def get_rate_limiter(request: Request) -> SlidingWindowRateLimiter:
     return request.app.state.rate_limiter
 
 
-def get_github_service(request: Request) -> GitHubService:
-    """Return shared GitHubService instance."""
-    return request.app.state.github_service
-
-
 async def require_api_key(
     api_key: str | None = Security(api_key_header_scheme),
     settings: Settings = Depends(get_app_settings),
@@ -68,41 +60,13 @@ async def enforce_rate_limit(
     return client_id
 
 
-def get_evaluate_service(
+def get_example_service(
     model_router: ModelRouter = Depends(get_model_router),
     provider: InferenceProvider = Depends(get_ollama_service),
     validator: ResponseValidator = Depends(get_response_validator),
-    github_service: GitHubService = Depends(get_github_service),
-) -> EvaluateService:
-    """Construct EvaluateService with injected dependencies."""
-    return EvaluateService(
-        model_router=model_router,
-        provider=provider,
-        validator=validator,
-        github_service=github_service,
-    )
-
-
-def get_task_creating_service(
-    model_router: ModelRouter = Depends(get_model_router),
-    provider: InferenceProvider = Depends(get_ollama_service),
-    validator: ResponseValidator = Depends(get_response_validator),
-) -> TaskCreatingService:
-    """Construct TaskCreatingService with injected dependencies."""
-    return TaskCreatingService(
-        model_router=model_router,
-        provider=provider,
-        validator=validator,
-    )
-
-
-def get_custom_service(
-    model_router: ModelRouter = Depends(get_model_router),
-    provider: InferenceProvider = Depends(get_ollama_service),
-    validator: ResponseValidator = Depends(get_response_validator),
-) -> CustomService:
-    """Construct CustomService with injected dependencies."""
-    return CustomService(
+) -> ExampleService:
+    """Construct ExampleService with injected dependencies."""
+    return ExampleService(
         model_router=model_router,
         provider=provider,
         validator=validator,

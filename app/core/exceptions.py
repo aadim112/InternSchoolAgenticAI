@@ -88,31 +88,6 @@ class ValidationFailedError(AIEngineError):
     error_code = "ai_output_validation_failed"
 
 
-class GitHubConfigurationError(AIEngineError):
-    status_code = status.HTTP_400_BAD_REQUEST
-    error_code = "github_configuration_error"
-
-
-class GitHubResourceNotFoundError(AIEngineError):
-    status_code = status.HTTP_404_NOT_FOUND
-    error_code = "github_resource_not_found"
-
-
-class GitHubConnectionError(AIEngineError):
-    status_code = status.HTTP_502_BAD_GATEWAY
-    error_code = "github_connection_error"
-
-
-class GitHubTimeoutError(AIEngineError):
-    status_code = status.HTTP_504_GATEWAY_TIMEOUT
-    error_code = "github_timeout"
-
-
-class GitHubAPIError(AIEngineError):
-    status_code = status.HTTP_502_BAD_GATEWAY
-    error_code = "github_api_error"
-
-
 def _error_payload(code: str, message: str, details: Any = None) -> dict[str, Any]:
     error: dict[str, Any] = {"code": code, "message": message}
     if details is not None:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import time
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -221,7 +222,7 @@ class OllamaService:
         payload: dict[str, Any] = {
             "model": model,
             "messages": messages,
-            "stream": False,
+            "stream": True,
             "keep_alive": keep_alive if keep_alive is not None else self.default_keep_alive,
         }
 
@@ -237,10 +238,30 @@ class OllamaService:
             payload["options"] = options
 
         start_time = time.perf_counter()
+        content_parts: list[str] = []
+        last_chunk: dict[str, Any] = {}
+
         try:
-            response = await self._client.post("/api/chat", json=payload)
-            response.raise_for_status()
-            data = response.json()
+            async with self._client.stream("POST", "/api/chat", json=payload) as response:
+                if response.status_code >= 400:
+                    await response.aread()
+                    response.raise_for_status()
+
+                async for line in response.aiter_lines():
+                    stripped = line.strip()
+                    if not stripped:
+                        continue
+                    chunk = json.loads(stripped)
+                    if not isinstance(chunk, dict):
+                        raise OllamaServiceError("Ollama /api/chat stream returned unexpected chunk type.")
+                    if "error" in chunk:
+                        raise OllamaServiceError(f"Ollama generation error: {chunk['error']}")
+                    msg = chunk.get("message")
+                    if isinstance(msg, dict) and msg.get("content") is not None:
+                        content_parts.append(str(msg["content"]))
+                    last_chunk = chunk
+        except OllamaServiceError:
+            raise
         except httpx.TimeoutException as exc:
             raise OllamaTimeoutError(
                 f"Ollama generation timed out for model '{model}'."
@@ -266,31 +287,30 @@ class OllamaService:
 
         elapsed = round(time.perf_counter() - start_time, 3)
 
-        message = data.get("message")
-        if not isinstance(message, dict) or "content" not in message:
+        if not content_parts and not isinstance(last_chunk.get("message"), dict):
             raise OllamaServiceError("Ollama /api/chat response did not contain message content.")
 
-        content = str(message.get("content", ""))
+        content = "".join(content_parts)
         logger.info(
             "Ollama generation completed",
             extra={
                 "extra_data": {
-                    "model": data.get("model", model),
+                    "model": last_chunk.get("model", model),
                     "execution_time": elapsed,
-                    "eval_count": data.get("eval_count"),
+                    "eval_count": last_chunk.get("eval_count"),
                 }
             },
         )
         return LLMGenerationResult(
             content=content,
-            model=str(data.get("model") or model),
+            model=str(last_chunk.get("model") or model),
             execution_time=elapsed,
-            prompt_eval_count=data.get("prompt_eval_count"),
-            eval_count=data.get("eval_count"),
-            done_reason=data.get("done_reason"),
+            prompt_eval_count=last_chunk.get("prompt_eval_count"),
+            eval_count=last_chunk.get("eval_count"),
+            done_reason=last_chunk.get("done_reason"),
             raw_metadata={
-                "total_duration": data.get("total_duration"),
-                "load_duration": data.get("load_duration"),
+                "total_duration": last_chunk.get("total_duration"),
+                "load_duration": last_chunk.get("load_duration"),
             },
         )
 

@@ -59,23 +59,11 @@ class ModelRouter:
                 keep_alive=settings.ollama_keep_alive,
                 allow_override=False,
             ),
-            "evaluate": OperationModelConfig(
-                model=settings.default_model,
-                temperature=0.2,
-                keep_alive=settings.ollama_keep_alive,
-                allow_override=False,
-            ),
-            "task_creating": OperationModelConfig(
+            "example": OperationModelConfig(
                 model=settings.default_model,
                 temperature=0.3,
                 keep_alive=settings.ollama_keep_alive,
                 allow_override=False,
-            ),
-            "custom": OperationModelConfig(
-                model=settings.default_model,
-                temperature=0.5,
-                keep_alive=settings.ollama_keep_alive,
-                allow_override=True,
             ),
         }
 

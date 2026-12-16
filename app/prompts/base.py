@@ -13,8 +13,6 @@ OutputT = TypeVar("OutputT", bound=BaseModel)
 
 @dataclass(frozen=True)
 class PromptSpec(Generic[InputT, OutputT]):
-    """Encapsulates system instruction, prompt template builder, and output schema."""
-
     operation: str
     system_instruction: str
     output_schema: type[OutputT]

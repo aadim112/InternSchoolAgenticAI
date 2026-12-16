@@ -47,14 +47,6 @@ async def get_health(
             "max_concurrent_generations": settings.max_concurrent_generations,
             "keep_alive": settings.ollama_keep_alive,
             "configured_operations": list(model_router.list_configured_operations().keys()),
-            "github_org": settings.github_org,
-            "github_default_repo": settings.github_default_repo,
-            "github_token_configured": bool(settings.github_token),
-            "github_app_configured": bool(
-                settings.github_app_id is not None
-                and settings.github_installation_id is not None
-                and settings.github_private_key_path
-            ),
             "issues": config_issues,
         },
     )

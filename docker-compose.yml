@@ -1,6 +1,10 @@
 services:
   local-ai-engine:
-    image: ${DOCKERHUB_IMAGE:-yourdockerhubuser/internschool-agentic-ai:latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # Uncomment and set your Docker Hub image when pulling pre-built images:
+    # image: ${DOCKERHUB_IMAGE:-yourdockerhubuser/local-ai-engine:latest}
     container_name: local-ai-engine
     restart: unless-stopped
     env_file:
@@ -8,9 +12,6 @@ services:
     environment:
       # Connects from inside Docker container to Ollama running natively on the Ubuntu host
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
-      GITHUB_PRIVATE_KEY_PATH: /run/secrets/github-private-key
-    secrets:
-      - github-private-key
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
@@ -34,7 +35,3 @@ services:
           memory: 512M
     security_opt:
       - no-new-privileges:true
-
-secrets:
-  github-private-key:
-    file: ./secrets/github-app-private-key.pem

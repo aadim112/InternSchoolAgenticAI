@@ -11,7 +11,6 @@ from app.api.router import api_router
 from app.core.config import Settings, get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.security import RequestSizeLimitMiddleware, SlidingWindowRateLimiter
-from app.services.github_service import GitHubService
 from app.services.model_router import ModelRouter
 from app.services.ollama_service import OllamaService
 from app.services.response_validator import ResponseValidator
@@ -36,7 +35,6 @@ def create_application(settings: Settings | None = None) -> FastAPI:
         )
         model_router = ModelRouter(settings=resolved_settings, provider=ollama_service)
         response_validator = ResponseValidator(max_retries=resolved_settings.validation_max_retries)
-        github_service = GitHubService(settings=resolved_settings)
         rate_limiter = SlidingWindowRateLimiter(
             max_requests=resolved_settings.rate_limit_requests,
             window_seconds=resolved_settings.rate_limit_window_seconds,
@@ -46,7 +44,6 @@ def create_application(settings: Settings | None = None) -> FastAPI:
         app.state.ollama_service = ollama_service
         app.state.model_router = model_router
         app.state.response_validator = response_validator
-        app.state.github_service = github_service
         app.state.rate_limiter = rate_limiter
 
         logger.info(
@@ -63,7 +60,6 @@ def create_application(settings: Settings | None = None) -> FastAPI:
         try:
             yield
         finally:
-            await github_service.aclose()
             await ollama_service.aclose()
             logger.info("Local AI Engine shut down cleanly")
 
@@ -71,7 +67,7 @@ def create_application(settings: Settings | None = None) -> FastAPI:
         title=resolved_settings.app_name,
         version=resolved_settings.app_version,
         description=(
-            "Modular self-hosted AI API platform backed by host-level Ollama inference, "
+            "Modular self-hosted AI API starter template backed by host-level Ollama inference, "
             "centralized model routing, and strict structured output validation."
         ),
         lifespan=lifespan,
